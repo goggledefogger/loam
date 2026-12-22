@@ -1,0 +1,44 @@
+# Design
+
+## Goal
+
+Loam aims for the sweet spot between realistic mountain biking feel and approachable, fun play. Riders should be able to feel how tires, brakes, suspension, gearing, and cockpit changes alter the same real corner without needing a complex control scheme or a build pipeline.
+
+## Principles
+
+- **Real terrain first:** Downhill sections come from real USFS trail lines and USGS/Mapzen elevation grids (`rides.json`). Surface detail, boulders, logs, grass, trees, and dust are procedural so every ride stays lightweight and offline.
+- **Zero build, zero external runtime dependencies:** Plain ES modules, a vendored `three.module.min.js`, and a tiny allowlisted Node static server (`server.cjs`). No bundler, no CDN calls, no API keys.
+- **Earthy, stylized visuals:** ACES filmic tone mapping, directional shadows, soft radial dust puffs, and 5 live lighting moods (`Morning`, `Midday`, `Golden`, `Overcast`, `Dusk`) keep the scene cohesive and readable across desktop and mobile sizes.
+- **Accessible physics with real tradeoffs:** Balance and trail following stay assisted by default so casual rides flow, while **Corner assist** can be toggled off in the Ride guide for manual entry-speed control. Skidding or running wide costs speed instead of abruptly ending the ride.
+- **A/B feel via Focus mode:** Mark any section at quarter speed, swap parts in Bike lab, and bounce between the new build and the original bike on the same corner.
+
+## Architecture
+
+| File | Responsibility |
+|---|---|
+| `index.html` | App shell, HUD, Bike lab layout, Ride guide / Trail atlas dialogs |
+| `style.css` | Container-query responsive styling, theme tokens, touch controls |
+| `main.js` | Renderer, cameras, input (keyboard, touch, gamepad), Bike lab UI, `localStorage` persistence |
+| `bike.js` | Component catalog, stats calculator, presets, PBR materials, procedural bike & rider rig |
+| `ride.js` | Fixed-step (`dt = 1/100`) physics, suspension spring/damper, berm support, steering & lean |
+| `land.js` | Trail spline tracing, terrain/berm mesh generation, foliage/log/rock instancing, lighting moods, dust pool |
+| `pack.py` | Offline generator for `rides.json` from USFS ArcGIS + AWS Terrain Tiles |
+| `server.cjs` | Minimal loopback static server (`127.0.0.1:27583`) with a strict file allowlist |
+
+## Coordinate system & rotation invariants
+
+Every visual and physics rotation follows one right-handed convention:
+
+- **Bike local axes:** `+X` forward, `+Y` up, `+Z` right
+- **Trail frame:** `dir` points along forward travel, `right = (-dir.z, 0, dir.x)` points to the rider's right
+- **Bike body Euler order (`'YZX'`):**
+  - `rotation.y = -Math.atan2(dir.z, dir.x) - run.yaw` — positive `run.yaw` turns the nose right (`+Z`)
+  - `rotation.z = pitch` — positive `pitch` tilts the nose up (`+Y`)
+  - `rotation.x = run.lean` — positive `run.lean` leans the top of the bike right (`+Z`)
+- **Front wheel Euler order (`'YXZ'`):** spins around local `Z` (`-distance / radius`), then steers around vertical `Y` by `-steerAngle` (turns right for positive `steerAngle`)
+- **Handlebar cockpit pivot:** centered at `[head.x, stemY, 0]` and rotated around `Y` by `-steerAngle`, with upper arms re-solved every frame onto the rotated elbow points so arms never detach
+- **Rider camera roll (`eyes`):** `camera.up` leans toward `+right` by `+0.28 * run.lean` so the horizon tilts with the turn
+
+## Optional host embedding
+
+When framed inside another window (`parent !== window`), `main.js` listens for optional `postMessage` layout insets, theme tokens, and trail-navigation messages (`astrolabe:*`). Running standalone ignores them cleanly.
