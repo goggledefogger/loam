@@ -7,7 +7,7 @@ Operating instructions for coding agents working in this repository.
 Loam is a zero-build, offline Three.js mountain bike simulator and bike lab using real US trail geometry (`rides.json`).
 
 - Run locally: `node server.cjs` (serves `http://127.0.0.1:27583/` with `Cache-Control: no-cache`)
-- Key modules: `main.js` (app/UI/cameras/input), `bike.js` (parts/stats/PBR rig), `ride.js` (fixed-step physics), `land.js` (terrain/scenery/lighting/dust), `pack.py` (offline trail pack builder)
+- Key modules: `catalog.js` (pure data, constants, named IDs, stats, save migration), `input.js` (keyboard/touch/gamepad), `main.js` (renderer/UI/cameras), `bike.js` (3D rig & owned materials), `ride.js` (fixed-step physics), `land.js` (terrain/scenery/lighting/dust), `pack.py` (offline trail pack builder), `check.mjs` (zero-dependency Node checks)
 - Vendored dependency: `three.module.min.js` (do not edit)
 
 ## Hard invariants
@@ -26,6 +26,6 @@ Loam is a zero-build, offline Three.js mountain bike simulator and bike lab usin
 
 ## Verification checklist
 
-- Check steering/lean vector signs in Node (using `three.module.min.js`) whenever touching `ride.js`, `bike.js`, or camera code in `main.js`.
+- Run `node check.mjs` after any edit to `catalog.js`, `ride.js`, `bike.js`, `land.js`, `main.js`, or `server.cjs`.
 - Smoke test in a browser against `http://127.0.0.1:27583/` with zero console errors/warnings.
 - Keep commits minimal and descriptive.

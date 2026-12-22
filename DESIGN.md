@@ -18,8 +18,10 @@ Loam aims for the sweet spot between realistic mountain biking feel and approach
 |---|---|
 | `index.html` | App shell, HUD, Bike lab layout, Ride guide / Trail atlas dialogs |
 | `style.css` | Container-query responsive styling, theme tokens, touch controls |
-| `main.js` | Renderer, cameras, input (keyboard, touch, gamepad), Bike lab UI, `localStorage` persistence |
-| `bike.js` | Component catalog, stats calculator, presets, PBR materials, procedural bike & rider rig |
+| `catalog.js` | Pure data (no Three.js): named-ID parts, accessories, presets, lighting moods, shared physics constants, stats math, save migration |
+| `input.js` | Keyboard, touch, and gamepad input polling |
+| `main.js` | Renderer, cameras, Bike lab UI, dialogs, Focus mode, `localStorage` persistence |
+| `bike.js` | Procedural 3D bike & rider rig, owned dynamic materials, shared headlight beam texture |
 | `ride.js` | Fixed-step (`dt = 1/100`) physics, suspension spring/damper, berm support, steering & lean |
 | `land.js` | Trail spline tracing, terrain/berm mesh generation, foliage/log/rock instancing, lighting moods, dust pool |
 | `pack.py` | Offline generator for `rides.json` from USFS ArcGIS + AWS Terrain Tiles |

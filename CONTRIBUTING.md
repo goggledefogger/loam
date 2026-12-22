@@ -23,7 +23,8 @@ Open http://127.0.0.1:27583/ and reload after edits (`Cache-Control: no-cache` i
 
 ## Before opening a PR
 
-1. Test steering and lean visually in Chase and Rider cameras (pressing right leans right and steers right, pressing left leans left and steers left).
-2. Confirm zero console errors or warnings in the browser across Start, Ride, Bike lab (Parts, Finish, Gear), Focus mode, and Trail atlas.
-3. Verify all 4 trails still complete with matching elapsed times at 30 Hz and 60 Hz input intervals.
-4. Keep changes easy to read and avoid unrelated rewrites.
+1. Run `node check.mjs` (verifies lean/steer vectors, 30/60 Hz trail determinism, presets, save migration, and the `server.cjs` allowlist).
+2. Test steering and lean visually in Chase and Rider cameras (pressing right leans right and steers right, pressing left leans left and steers left).
+3. Confirm zero console errors or warnings in the browser across Start, Ride, Bike lab (Parts, Finish, Gear), Focus mode, and Trail atlas.
+4. Verify all 4 trails still complete with matching elapsed times at 30 Hz and 60 Hz input intervals.
+5. Keep changes easy to read and avoid unrelated rewrites.

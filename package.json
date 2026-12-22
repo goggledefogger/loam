@@ -1,0 +1,9 @@
+{
+  "name": "loam",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.cjs",
+    "check": "node check.mjs"
+  }
+}

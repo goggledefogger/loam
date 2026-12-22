@@ -58,6 +58,14 @@ uv run --with pillow pack.py
 
 Run it in an empty directory (it refuses to overwrite an existing `rides.json`).
 
+## Checks
+
+Run the zero-dependency sanity check (requires Node.js 22+):
+
+```bash
+node check.mjs
+```
+
 ## Credits & license
 
 - Code: [MIT License](LICENSE)
