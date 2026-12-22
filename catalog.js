@@ -348,3 +348,191 @@ export function mergeBuild(saved) {
   }
   return b
 }
+
+
+// Deterministic procedural trail features (kickers, drops, rollers) on straighter sections.
+function featRng(seed) {
+  let s = seed >>> 0
+  return () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296)
+}
+
+export function buildFeatures(data, at, length) {
+  const rand = featRng(Math.floor((data.line?.[0]?.[2] || 100) * 131) + length * 7)
+  const list = []
+  let s = 26 + rand() * 14
+  while (s < length - 34) {
+    const a = at(s - 3)
+    const b = at(s + 9)
+    const turn = Math.abs(b.dir.dot(a.right) / 12)
+    if (turn < 0.021) {
+      const roll = rand()
+      const kind = roll < 0.42 ? 'kicker' : roll < 0.72 ? 'roller' : 'drop'
+      if (kind === 'kicker') {
+        const len = 3.8 + rand() * 0.9
+        const back = 1.4
+        const h = 0.46 + rand() * 0.22
+        list.push({ kind, s, len, deck: 0, back, h, end: s + len + back })
+      } else if (kind === 'drop') {
+        const len = 3.4
+        const deck = 1.6
+        const back = 0.7
+        const h = 0.52 + rand() * 0.26
+        list.push({ kind, s, len, deck, back, h, end: s + len + deck + back })
+      } else {
+        const len = 5.4 + rand() * 1.4
+        const h = 0.30 + rand() * 0.16
+        list.push({ kind, s, len, deck: 0, back: 0, h, end: s + len })
+      }
+      s += 58 + rand() * 38
+    } else {
+      s += 14
+    }
+  }
+  return list
+}
+
+export function featureHeight(features, s) {
+  if (!features || !features.length) return 0
+  for (let i = 0; i < features.length; i++) {
+    const f = features[i]
+    if (s < f.s || s > f.end) continue
+    const u = s - f.s
+    if (f.kind === 'kicker') {
+      if (u <= f.len) return f.h * Math.pow(Math.sin((u / f.len) * Math.PI * 0.5), 1.38)
+      const t = (u - f.len) / f.back
+      return f.h * Math.pow(Math.cos(t * Math.PI * 0.5), 2)
+    }
+    if (f.kind === 'drop') {
+      if (u <= f.len) return f.h * (0.5 - 0.5 * Math.cos((u / f.len) * Math.PI))
+      if (u <= f.len + f.deck) return f.h
+      return f.h * Math.max(0, 1 - (u - f.len - f.deck) / f.back)
+    }
+    return f.h * 0.5 * (1 - Math.cos((2 * Math.PI * u) / f.len))
+  }
+  return 0
+}
+
+export function featureSlope(features, s) {
+  if (!features || !features.length) return 0
+  return (featureHeight(features, s + 0.08) - featureHeight(features, s - 0.08)) / 0.16
+}
+
+// Practical "How to swap / tune / repair" guidance per Bike lab category.
+export const guides = {
+  Frame: {
+    difficulty: 'Shop bench',
+    time: '3–5 hrs',
+    tools: 'Hex/Torx set, torque wrench, bottom bracket tool, cable cutters, grease',
+    swap: 'Strip drivetrain, brakes, fork, and dropper to the bare frame. Clean and grease pivot threads, route internal housing with a liner, and torque linkage bolts in sequence.',
+    tune: 'Keep linkage bolts to spec (typically 8–14 Nm). Check pivot play by lifting the rear wheel gently from the saddle once a month.',
+    fixes: 'Outdated geometry, harsh rear end, cramped reach, or sluggish climbing.',
+  },
+  Fork: {
+    difficulty: 'Home shop',
+    time: '45–90 min',
+    tools: '4/5/6 mm hex, torque wrench, star-nut setter, shock pump, grease',
+    swap: 'Remove wheel, caliper, and stem. Swap the crown race, slide in the steerer, set headset preload (5–6 Nm cap) before clamping stem pinch bolts straight.',
+    tune: 'Start at 20% sag for trail (25% enduro). Set rebound so the wheel tracks back briskly without topping out; add 1–2 volume spacers if you bottom frequently.',
+    fixes: 'Arm pump, diving under braking, deflected steering in rock gardens.',
+  },
+  Shock: {
+    difficulty: 'Trailside',
+    time: '15–25 min',
+    tools: 'Hex keys, torque wrench, shock pump (air) or spring wrench (coil)',
+    swap: 'Support the rear triangle, unbolt upper and lower eyelets, confirm mounting hardware width matches, and torque eye bolts to spec (typically 10–12 Nm).',
+    tune: 'Air: 25–30% sag seated. Coil: swap spring rate for 28–32% sag. Dial rebound one click faster than feels pogo-y so bumps do not pack up.',
+    fixes: 'Packing up in stutter bumps, pedal bob, harsh square-edge bottom-outs.',
+  },
+  Wheels: {
+    difficulty: 'Trailside',
+    time: '15–25 min',
+    tools: '6 mm hex (thru-axle), cassette lockring + chain whip, T25 Torx, spoke wrench',
+    swap: 'Move tires, rotors (T25 to 6 Nm), and cassette (40 Nm) over to the new hoops. Check freehub spline standard (XD, MicroSpline, HG) before buying.',
+    tune: 'Pluck spokes to verify even tension; keep wheel dish centered in the frame. Check tubeless tape if pressure drops overnight.',
+    fixes: 'Sluggish acceleration, flexing rims in berms, repeated denting or broken spokes.',
+  },
+  Tires: {
+    difficulty: 'Trailside',
+    time: '15–30 min',
+    tools: 'Tire levers, floor pump or tubeless booster, sealant, valve core tool',
+    swap: 'Break the bead into the center rim channel, seat one side, pour 90–120 ml sealant, pop the second bead with firm air blasts until you hear clean snaps.',
+    tune: 'Rough start for a 170 lb rider: 22–25 psi front, 25–28 psi rear (lower 2 psi for 2.6″+). Add 2–3 psi if you feel rim pings on rock edges.',
+    fixes: 'Washing out in loose turns, harsh chatter, flatting, or slow straight-line roll.',
+  },
+  Brakes: {
+    difficulty: 'Home shop',
+    time: '30–60 min',
+    tools: '5 mm hex, T25 Torx, bleed kit (mineral or DOT), isopropyl alcohol, pad spreader',
+    swap: 'Keep fluid type matched (Shimano/Magura mineral oil vs SRAM DOT). Bolt calipers loose, squeeze lever to center over the rotor, and tighten alternately to 6–8 Nm.',
+    tune: 'Bed in fresh pads with 15–20 rolling stops from 15 mph without locking the wheel. Use alcohol only on rotors — never touch the track with fingers.',
+    fixes: 'Lever fade on long descents, spongy feel, howling contamination, weak bite.',
+  },
+  Gearing: {
+    difficulty: 'Home shop',
+    time: '30–60 min',
+    tools: 'Chain tool, quick-link pliers, hex set, cassette lockring tool, hanger gauge',
+    swap: 'Size chain length with the shock compressed. Route cleanly behind the derailleur guide tab and align the derailleur hanger straight before indexing cable tension.',
+    tune: 'Dial B-tension gap in the largest cog with sag weighted. Turn the barrel adjuster a quarter click at a time until shifts go up and down crisply.',
+    fixes: 'Ghost shifting, chain drops, stiff climbing ratio, or spinning out on fast fire roads.',
+  },
+  Stem: {
+    difficulty: 'Trailside',
+    time: '10–15 min',
+    tools: '4/5 mm hex, torque wrench, carbon paste (for carbon bars/steerers)',
+    swap: 'Loosen faceplate in an X pattern, support the bars, swap stems with the faceplate gap even top and bottom, then set headset preload before tightening steerer bolts.',
+    tune: 'Typical torque: 5–6 Nm on both faceplate and steerer clamp. Shorter (30–35 mm) quickens steering; longer (60–75 mm) adds front-wheel weight for climbs.',
+    fixes: 'Twitchy or slow steering, stretched-out back, front wheel wandering on climbs.',
+  },
+  Hubs: {
+    difficulty: 'Shop bench',
+    time: '20–45 min (service) · 2–3 hrs (lace)',
+    tools: 'Axle end-cap puller, pawl/ratchet grease, bearing press, spoke wrench (if lacing)',
+    swap: 'Full hub swaps need a wheel rebuild; freehub bodies pull off by hand or hex wrench for quick cleaning and pawl/ratchet re-greasing.',
+    tune: 'Use light hub grease — thick grease silences pawls and can make them stick in cold weather. Check axle play sideways at the rim.',
+    fixes: 'Delayed pedal engagement on technical climbs, crunchy bearings, dragging freehub.',
+  },
+  Bars: {
+    difficulty: 'Trailside',
+    time: '15–20 min',
+    tools: '4/5 mm hex, torque wrench, tape measure, grip spray/air',
+    swap: 'Slide grips, brakes, and shifter off in order. Center markings inside the stem faceplate, match lever reach for one-finger braking, and torque cleanly (4–5 Nm carbon).',
+    tune: 'Roll bars slightly forward/back to find natural wrist angle. Narrowing by 10–20 mm helps tight trees and riders with narrower shoulders.',
+    fixes: 'Wrist/hand numbness, cramped attack position, poor corner leverage.',
+  },
+  Saddle: {
+    difficulty: 'Trailside',
+    time: '10–20 min',
+    tools: '4/5 mm hex, torque wrench, carbon paste (if needed), cable cutter (dropper)',
+    swap: 'For droppers, measure frame insertion depth first so the post bottoms cleanly at full height. Torque seatpost clamp to 4–6 Nm — never crush the stanchion.',
+    tune: 'Set nose level or 1–2° down for steep climbs. Rails centered are the baseline; slide slightly forward to keep weight over the bottom bracket on steep pitches.',
+    fixes: 'Slow dropper return, seatpost slip, saddle discomfort on long climbs, buzz on drops.',
+  },
+  Pedals: {
+    difficulty: 'Trailside',
+    time: '5–10 min',
+    tools: '8 mm or 6 mm hex (or 15 mm pedal wrench), grease',
+    swap: 'Remember threading: left pedal is reverse-threaded. Both tighten turning toward the FRONT wheel and loosen turning toward the rear wheel. Lightly grease threads.',
+    tune: 'Flat pins: adjust length for grip vs shoe bite. Clipless: start spring tension soft for fast dabbing and place cleats slightly behind the ball of the foot.',
+    fixes: 'Feet blowing off in chop, knee strain from cleat angle, rock strikes on tight ruts.',
+  },
+}
+
+export const partTips = {
+  'copper-coil': 'Coils have no air pressure — tune sag strictly by swapping spring rate (lb/in) in 25–50 lb steps.',
+  'dh-steel-coil': 'Start with low-speed compression open; add clicks only if the bike wallows in berms.',
+  'race-air': 'Run slightly lower sag (20–23%) for punchy out-of-the-saddle sprints.',
+  'dual-crown-200': 'Match left/right fork leg height evenly in the crowns and tighten pinch bolts lightly (5–7 Nm).',
+  'inverted-160': 'Keep lower seals spotless and use fork guards — inverted sliders sit closer to roost.',
+  'left-field': 'Single-sided spindle uses a dedicated hub cap; inspect axle torque before big trips.',
+  'wireless-12s': 'Pair pod + derailleur in one hold; keep a charged coin cell spare in your tool strap.',
+  'gearbox': 'Change gearbox oil yearly; enjoy near-zero rear unsprung weight and centered mass.',
+  singlespeed: 'Keep chain tension snug with 1/2 inch vertical play — zero hanger bending ever.',
+  'silent-clutch': 'Sprag clutch feels instant with silent coasting; flush and relube only with maker-approved oil.',
+  'high-engage': '120 POE shines in rocky ratcheting climbs, though extra kickback can show up on high-pivot frames.',
+  'dh-220-ice': 'Finned pads shed heat on long steep runs; swap pads before metal hits the backing spring.',
+  'mullet': 'Pair a 27.5″ rear wheel only on frames built or flip-chipped for mullet clearance.',
+  'mud-claws': 'Drop 1–2 psi when wet so tall side knobs conform over roots and slick loam.',
+  'marshmallows': 'Plus casings squirm above 20 psi — sweet spot is 14–19 psi depending on rider weight.',
+  'carbon-perch': 'Always use a torque wrench and carbon paste on ovalized carbon saddle rails.',
+  clipless: 'Grease cleat bolts so they come free after a muddy winter.',
+}

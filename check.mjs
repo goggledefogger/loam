@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as T from './three.module.min.js'
-import { parts, gear, presets, fresh, stats, stopDecel, mergeBuild, lightModes } from './catalog.js'
+import { parts, gear, presets, guides, partTips, fresh, stats, stopDecel, mergeBuild, lightModes, buildFeatures, featureHeight, featureSlope } from './catalog.js'
 import { simulate, start } from './ride.js'
 
 const dir = path.dirname(fileURLToPath(import.meta.url))
@@ -28,15 +28,20 @@ function traceNoDom(data) {
     const dir = points[Math.min(i + 2, length)].clone().sub(points[Math.max(0, i - 2)]).normalize()
     return { p, dir, right: new T.Vector3(-dir.z, 0, dir.x).normalize() }
   })
+  const at = d => {
+    const f = T.MathUtils.clamp(d, 0, length - 0.0001), i = Math.floor(f), a = rows[i], b = rows[i + 1]
+    const dir = a.dir.clone().lerp(b.dir, f - i).normalize(), p = a.p.clone().lerp(b.p, f - i)
+    if (d < 0 || d > length) p.addScaledVector(dir, d - f)
+    return { dir, p, right: new T.Vector3(-dir.z, 0, dir.x).normalize() }
+  }
+  const features = buildFeatures(data, at, length)
   return {
     data,
     length,
-    at(d) {
-      const f = T.MathUtils.clamp(d, 0, length - 0.0001), i = Math.floor(f), a = rows[i], b = rows[i + 1]
-      const dir = a.dir.clone().lerp(b.dir, f - i).normalize(), p = a.p.clone().lerp(b.p, f - i)
-      if (d < 0 || d > length) p.addScaledVector(dir, d - f)
-      return { dir, p, right: new T.Vector3(-dir.z, 0, dir.x).normalize() }
-    },
+    at,
+    features,
+    feat: d => featureHeight(features, d),
+    featSlope: d => featureSlope(features, d),
     bump: d => data.rough * (0.057 * Math.sin(d * 1.17) + 0.032 * Math.sin(2.6 * d) + 0.08 * Math.cos(d * 0.61)),
   }
 }
@@ -81,7 +86,7 @@ for (const raw of pack.rides) {
     times.push(r.elapsed.toFixed(2))
   }
   assert.equal(times[0], times[1], `${raw.id} timing matches between 30Hz and 60Hz`)
-  console.log(`PASS trail ${raw.id}: ${times[0]}s (30Hz === 60Hz)`)
+  console.log(`PASS trail ${raw.id}: ${times[0]}s (30Hz === 60Hz, ${t.features.length} features)`)
 }
 
 // 3. Presets & stopDecel validity
@@ -107,9 +112,37 @@ assert.deepEqual(migrated.gear, ['Lucky duck'])
 assert.equal(migrated.paint, '#112233')
 console.log('PASS legacy save migration')
 
+// 4b. Bunny-hop launch & airborne landing cycle
+{
+  const hr = start()
+  hr.speed = 9
+  for (let i = 0; i < 15; i++) simulate(hr, flatTrail, stockStats, { assist: false, steer: 0, brake: 0, pedal: 0, hop: 1 }, 1 / 60)
+  assert.ok(hr.preload > 0.4, 'preload builds while holding hop')
+  let peaked = 0
+  let whipped = 0
+  for (let i = 0; i < 90; i++) {
+    simulate(hr, flatTrail, stockStats, { assist: false, steer: 1, brake: 0, pedal: 0, hop: 0 }, 1 / 60)
+    peaked = Math.max(peaked, hr.airY)
+    whipped = Math.max(whipped, Math.abs(hr.whip))
+  }
+  assert.ok(peaked > 0.4, `bunny-hop reaches airtime (peak=${peaked.toFixed(2)}m)`)
+  assert.ok(whipped > 0.15, `airborne whip responds to steer (whip=${whipped.toFixed(2)})`)
+  assert.equal(hr.airY, 0, 'lands back on ground')
+  assert.ok(hr.landEvent > 0, 'triggers landEvent on touchdown')
+  console.log(`PASS hop/airtime: peak=${peaked.toFixed(2)}m whip=${whipped.toFixed(2)} impact=${hr.landEvent.toFixed(2)}m/s`)
+}
+
+// 4c. Bike lab wrenching guides cover all 12 categories
+for (const cat of Object.keys(parts)) {
+  const g = guides[cat]
+  assert.ok(g && g.difficulty && g.time && g.tools && g.swap && g.tune && g.fixes, `guide complete for ${cat}`)
+}
+assert.ok(Object.keys(partTips).length >= 10, 'partTips populated')
+console.log(`PASS guides (${Object.keys(guides).length} categories, ${Object.keys(partTips).length} part tips)`)
+
 // 5. server.cjs allowlist covers all local JS/CSS/data files
 const serverSrc = fs.readFileSync(path.join(dir, 'server.cjs'), 'utf8')
-for (const file of ['index.html', 'main.js', 'catalog.js', 'input.js', 'bike.js', 'land.js', 'ride.js', 'style.css', 'rides.json', 'three.module.min.js']) {
+for (const file of ['index.html', 'main.js', 'catalog.js', 'input.js', 'bike.js', 'land.js', 'ride.js', 'audio.js', 'style.css', 'rides.json', 'three.module.min.js']) {
   assert.ok(serverSrc.includes(`'${file}'`), `server.cjs allowlists ${file}`)
 }
 console.log('PASS server.cjs allowlist')

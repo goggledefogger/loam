@@ -28,6 +28,8 @@ export function createInput(canvas, dialog, bench, handlers) {
     else if ((k === 'w' || k === 'ArrowUp') && handlers.mode() === 'start') handlers.begin()
     else if (k === 'c') handlers.cycleCam(1)
     else if (k === 'l') handlers.cycleLight()
+    else if (k === 'h') handlers.bell()
+    else if (k === 'm') handlers.toggleMute()
     else if (k === 't') handlers.routes()
     else if (k === 'f') handlers.focus()
     else if (k === 'r') handlers.retry()
@@ -64,6 +66,7 @@ export function createInput(canvas, dialog, bench, handlers) {
       steer: Number(keys.has('d') || keys.has('ArrowRight')) - Number(keys.has('a') || keys.has('ArrowLeft')),
       brake: +(keys.has('s') || keys.has('ArrowDown')),
       pedal: +(keys.has('w') || keys.has('ArrowUp')),
+      hop: +(keys.has('Shift') || keys.has('j')),
     }
     let pads
     try { pads = navigator.getGamepads?.() } catch { return input }
@@ -106,6 +109,7 @@ export function createInput(canvas, dialog, bench, handlers) {
       if (hit(2)) handlers.markActive() ? handlers.retry() : handlers.routes()
       if (hit(1)) handlers.swapRetry()
       if (hit(3)) handlers.openLabFromPad()
+      if (btn[10]) input.hop = 1
     }
     if (!dialog.open && (x || y)) handlers.pan(-x * dt * 2, y * dt * 1.4)
     previous = btn

@@ -11,6 +11,8 @@ import {
   rimAccents,
   lightModes,
   presets,
+  guides,
+  partTips,
   findById,
   fresh,
   stats,
@@ -18,6 +20,7 @@ import {
   mergeBuild,
   clamp,
 } from './catalog.js'
+import { createAudio } from './audio.js'
 import { bike } from './bike.js'
 import { landscape, trace, contact, turntable } from './land.js'
 import { simulate, start } from './ride.js'
@@ -44,6 +47,9 @@ const icons = {
   drop: 'M4 6h12m-4-4 4 4-4 4M4 11h4l8 8m-6 0h6v-6',
   paint: 'M12 3c12 0 13 14 5 12-8-2 0 7-5 6C0 20-1 4 12 3Zm-5 8 .1 0m3-4 .1 0m5 1 .1 0',
   plus: 'M5 12h14M12 5v14',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
+  sound: 'M11 5 6 9H2v6h4l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m3-9.5a9 9 0 0 1 0 12',
+  mute: 'M11 5 6 9H2v6h4l5 4V5Zm5 4 5 6m0-6-5 6',
 }
 const icon = k => `<i aria-hidden="true"><svg width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg></i>`
 document.querySelectorAll('[data-icon]').forEach(i => { i.outerHTML = icon(i.dataset.icon) })
@@ -78,6 +84,10 @@ let dustAcc = 0
 let backup = null
 let mark = null
 let otherBike = null
+let guideOpen = false
+let muted = false
+let shake = 0
+let audio = createAudio(false)
 
 const camera = new T.PerspectiveCamera(55, 1, 0.04, 20000)
 const studio = new T.Scene()
@@ -114,7 +124,7 @@ function notify(text) {
 
 function save() {
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ build, assist, view, trail: trail.data.id }))
+    localStorage.setItem(PREF_KEY, JSON.stringify({ build, assist, view, muted, trail: trail.data.id }))
   } catch {
     notify('Storage unavailable • build kept in this session')
   }
@@ -161,8 +171,8 @@ const cycleCam = dir => setCam(cameras[(cameras.indexOf(view) + dir + cameras.le
 
 function hints(usingPad = false) {
   $('hints').textContent = usingPad
-    ? 'Left stick steer  ·  RT pedal  ·  LT brake  ·  View focus'
-    : 'W pedal   ·   S brake   ·   A D steer   ·   C camera   ·   L light   ·   F focus'
+    ? 'Left stick steer · RT pedal · LT brake · L3 hop · View focus'
+    : 'W/S pedal/brake · A/D steer · Shift hop · H bell · L light · M mute · F focus'
 }
 
 function intro() {
@@ -192,7 +202,27 @@ function load(t) {
   dirty = true
 }
 
+function syncMuteBtn() {
+  $('muteBtn').setAttribute('aria-pressed', muted)
+  $('muteBtn').innerHTML = icon(muted ? 'mute' : 'sound')
+}
+
+function toggleMute() {
+  audio.unlock()
+  muted = audio.toggleMute()
+  syncMuteBtn()
+  save()
+  notify(muted ? 'Audio muted' : 'Audio on')
+}
+
+function ringBell() {
+  audio.unlock()
+  audio.bell(build.gear.includes('Brass bell'))
+  if (mode() === 'ride') notify('Ding!')
+}
+
 function begin(reset = false) {
+  audio.unlock()
   if (dialog.open) dialog.close()
   if (reset || run.s >= trail.length) {
     run = start()
@@ -207,6 +237,7 @@ function begin(reset = false) {
 
 function pause() {
   if (mode() !== 'ride') return
+  audio.silence()
   setMode('start')
   input.clear()
   intro()
@@ -236,6 +267,7 @@ function draw() {
     rig.pose(0, 0.28, 0, 0, 0, 0, 0)
     floor.position.set(0, -0.02, 0)
     floor.rotation.set(-Math.PI / 2, 0, 0)
+    floor.scale.set(1, 1, 1)
     camera.fov = 33
     const d = Math.max(3.25, 4.25 / aspect) * zoom
     const y = aspect > 1.6 ? 0.5 : 0.395
@@ -250,15 +282,22 @@ function draw() {
     const bRear = trail.bump(s + PHYSICS.contactRear)
     const bFront = trail.bump(s + PHYSICS.contactFront)
     const ground = (bRear + bFront) * 0.5
-    const pitch = Math.asin(dir.y) + Math.atan((bFront - bRear) / PHYSICS.wheelbase)
+    const featH = trail.feat ? trail.feat(s) : 0
+    const fSlope = trail.featSlope ? trail.featSlope(s) : 0
+    const groundElev = ground + featH - 0.021 * Math.abs(offset)
+    const airFrac = clamp(run.airY / 0.45, 0, 1)
+    const pitch = Math.asin(dir.y) + Math.atan((bFront - bRear) / PHYSICS.wheelbase) + (run.airY > 0.02 ? run.airPitch : Math.atan(fSlope) * 0.82)
 
     body.position.copy(pos)
-    body.position.y += ground - 0.021 * Math.abs(offset)
-    body.rotation.set(run.lean, -Math.atan2(dir.z, dir.x) - run.yaw, pitch, 'YZX')
-    rig.pose(s, run.crank, ground - (riding || s > 0 ? run.bob : ground), run.steer, run.brakeFrac, run.pedalFrac, run.lean)
-    floor.position.copy(body.position)
-    floor.position.y += 0.042
-    floor.rotation.set(-Math.PI / 2, body.rotation.y, pitch, 'YZX')
+    body.position.y += groundElev + run.airY
+    body.rotation.set(run.lean, -Math.atan2(dir.z, dir.x) - run.yaw - run.whip * 0.55, pitch, 'YZX')
+    rig.pose(s, run.crank, ground - (riding || s > 0 ? run.bob : ground), run.steer, run.brakeFrac, run.pedalFrac, run.lean, airFrac, run.preload)
+    // Keep contact shadow anchored on the ground beneath an airborne bike.
+    floor.position.copy(pos)
+    floor.position.y += groundElev + 0.042
+    floor.rotation.set(-Math.PI / 2, -Math.atan2(dir.z, dir.x) - run.yaw, Math.asin(dir.y) + Math.atan(fSlope) * 0.82, 'YZX')
+    const shadowScale = clamp(1 - run.airY * 0.28, 0.42, 1)
+    floor.scale.set(shadowScale, shadowScale, 1)
 
     const aim = pos.clone(), eye = pos.clone(), back = trail.at(s - 2.6).dir
     const wide = clamp(1.25 / aspect, 1, 1.75)
@@ -304,12 +343,18 @@ function draw() {
     } else {
       aim.sub(eye).applyAxisAngle(up, orbit).add(eye).addScaledVector(up, tilt * 5)
     }
+    if (shake > 0.001 && riding) {
+      eye.y += (Math.random() - 0.5) * shake
+      eye.x += (Math.random() - 0.5) * shake * 0.5
+    }
     camera.position.copy(eye)
     camera.lookAt(aim)
     world.update(pos, eye)
     if (riding) {
       $('mph').textContent = mph(run.speed)
-      $('metrics').textContent = `${mi(run.s)} mi  ·  ${Math.round(-run.grade)}% grade  ·  ${Math.floor(run.elapsed)}s`
+      $('hud').classList.toggle('bottomed', run.bottomOut > 0.1)
+      const airTag = run.airY > 0.08 ? '  ·  AIR' : ''
+      $('metrics').textContent = `${mi(run.s)} mi  ·  ${Math.round(-run.grade)}% grade  ·  ${Math.floor(run.elapsed)}s${airTag}`
       $('progress').style.width = 100 * run.s / trail.length + '%'
     }
   }
@@ -355,7 +400,9 @@ function help() {
     `<dt>Pedal / brake</dt><dd>W / S or ↑ / ↓ · RT / LT</dd>` +
     `<dt>Choose a line</dt><dd>A / D or ← / → · left stick</dd>` +
     `<dt>Change view</dt><dd>C or 1–4 · bumpers</dd>` +
+    `<dt>Preload / hop</dt><dd>Shift or J · L3 (hold & release)</dd>` +
     `<dt>Trail light</dt><dd>L · cycle time of day</dd>` +
+    `<dt>Bell / Mute</dt><dd>H · M (or header buttons)</dd>` +
     `<dt>Look around</dt><dd>Drag · right stick</dd>` +
     `<dt>Pause</dt><dd>Esc or Space · Menu</dd>` +
     `<dt>Bike lab</dt><dd>B · top button</dd>` +
@@ -383,7 +430,7 @@ function finish() {
     `<h2>Section complete</h2>` +
     `<p>${trail.data.name} · ${mi(trail.length)} mi · ↓ ${ft(trail.drop)} ft</p>` +
     `<h2>${run.elapsed.toFixed(1)} s</h2>` +
-    `<p>Top speed ${mph(run.peak)} mph · ${values[0].toFixed(2)} kg build</p>` +
+    `<p>Top speed ${mph(run.peak)} mph · ${run.jumpCount} jumps (best ${run.maxAir.toFixed(2)} s) · ${values[0].toFixed(2)} kg</p>` +
     `<div class="actions"><button class="go" id="again">Ride again</button><button id="swap">Bike lab</button></div>`
   )
   if (mark) {
@@ -455,7 +502,20 @@ function choose() {
         `<span>${item.name}<small>${item.desc}</small></span>` +
         `${selected ? icon('check') : `<b>${grams > 0 ? '+' : ''}${grams} g</b>`}</button>`
     }).join('')
-    box.innerHTML = presetHtml + cats + `<h3>${category}</h3>` + opts + '<p class="small">Tap to fit. Changes compare with your build on entry. Performance ratings are out of 100.</p>'
+    const g = guides[category]
+    const tip = partTips[current.id]
+    const guideHtml = g
+      ? `<details class="guide"${guideOpen ? ' open' : ''}><summary><span>How to swap & tune · ${category}</span><small>${g.difficulty} · ${g.time}</small></summary><div class="guide-body">` +
+        (tip ? `<div class="guide-tip"><strong>${current.name}:</strong> ${tip}</div>` : '') +
+        `<div class="guide-row"><b>Tools needed</b>${g.tools}</div>` +
+        `<div class="guide-row"><b>Swap steps</b>${g.swap}</div>` +
+        `<div class="guide-row"><b>Quick setup</b>${g.tune}</div>` +
+        `<div class="guide-row"><b>Fixes</b>${g.fixes}</div>` +
+        `</div></details>`
+      : ''
+    box.innerHTML = presetHtml + cats + `<h3>${category}</h3>` + opts + guideHtml + '<p class="small">Tap to fit. Changes compare with your build on entry. Performance ratings are out of 100.</p>'
+    const det = box.querySelector('details.guide')
+    if (det) det.ontoggle = () => { guideOpen = det.open }
   } else if (tab === 'Gear') {
     box.innerHTML = '<h3>Accessories</h3>' + Object.entries(gear).map(([name, g]) =>
       `<button class="option" data-code="gear:${name}" aria-pressed="${build.gear.includes(name)}"><span>${name}<small>${g} g</small></span>${icon(build.gear.includes(name) ? 'check' : 'plus')}</button>`
@@ -547,6 +607,8 @@ const input = createInput(canvas, dialog, $('bench'), {
   begin,
   cycleCam,
   cycleLight,
+  bell: ringBell,
+  toggleMute,
   routes,
   focus: focusMode,
   retry: () => retry(),
@@ -592,6 +654,8 @@ $('done').onclick = exitLab
 $('rideTab').onclick = () => (mode() === 'ride' ? pause() : routes())
 $('go').onclick = () => begin()
 $('trails').onclick = routes
+$('bellBtn').onclick = ringBell
+$('muteBtn').onclick = toggleMute
 $('help').onclick = help
 $('pause').onclick = pause
 $('full').onclick = async () => {
@@ -623,14 +687,51 @@ function tick(t) {
     }
     simulate(run, trail, values, controls, mark ? dt * 0.25 : dt)
     dirty = true
-    if (run.speed > 2.5) {
+    shake *= Math.exp(-14 * dt)
+    if (run.hopEvent) {
+      run.hopEvent = false
+      audio.hop()
+      const row = trail.at(run.s)
+      const kick = row.p.addScaledVector(row.right, run.offset).addScaledVector(row.dir, -0.58)
+      kick.y += trail.bump(run.s + PHYSICS.contactRear) + (trail.feat ? trail.feat(run.s) : 0)
+      world.emitDust(kick, row.dir.clone().multiplyScalar(-1.4), 5, 0.11)
+    }
+    if (run.landEvent > 0) {
+      const impact = run.landEvent
+      const bottomed = run.bottomEvent
+      run.landEvent = 0
+      run.bottomEvent = false
+      audio.land(impact, bottomed)
+      shake = clamp(impact * (bottomed ? 0.022 : 0.012), 0.02, 0.1)
+      const row = trail.at(run.s)
+      const base = row.p.clone().addScaledVector(row.right, run.offset)
+      const groundY = trail.bump(run.s) + (trail.feat ? trail.feat(run.s) : 0)
+      base.y += groundY
+      const puffs = bottomed ? 16 : 9
+      world.emitDust(base.clone().addScaledVector(row.dir, -0.55), row.dir.clone().multiplyScalar(-run.speed * 0.16), puffs, bottomed ? 0.16 : 0.11)
+      world.emitDust(base.clone().addScaledVector(row.dir, 0.55), row.dir.clone().multiplyScalar(-run.speed * 0.12), Math.ceil(puffs * 0.5), 0.1)
+      if (bottomed) notify('Bottom out!')
+    }
+    audio.update({
+      speed: run.speed,
+      airY: run.airY,
+      hub: build.Hubs,
+      tire: build.Tires,
+      brake: build.Brakes,
+      rough: trail.data.rough,
+      slip: run.slip,
+      brakeFrac: run.brakeFrac,
+      pedalFrac: run.pedalFrac,
+      slow: Boolean(mark),
+    })
+    if (run.speed > 2.5 && run.airY <= 0.02) {
       dustAcc += dt * (run.speed * 0.5 + run.slip * 14)
       if (dustAcc >= 1) {
         const count = Math.min(3, Math.floor(dustAcc))
         dustAcc -= count
         const row = trail.at(run.s)
         const rear = row.p.addScaledVector(row.right, run.offset).addScaledVector(row.dir, -0.62)
-        rear.y += trail.bump(run.s + PHYSICS.contactRear)
+        rear.y += trail.bump(run.s + PHYSICS.contactRear) + (trail.feat ? trail.feat(run.s) : 0)
         const vel = row.dir.clone().multiplyScalar(-run.speed * 0.22)
         world.emitDust(rear, vel, count, 0.07 + run.slip * 0.08)
       }
@@ -697,6 +798,9 @@ async function init() {
   try { pref = JSON.parse(localStorage.getItem(PREF_KEY)) || {} } catch {}
   build = mergeBuild(pref.build)
   assist = pref.assist !== false
+  muted = Boolean(pref.muted)
+  audio.setMuted(muted)
+  syncMuteBtn()
   rebuild()
   load(trails.find(t => t.data.id === pref.trail) || trails[0])
   setCam(cameras.includes(pref.view) ? pref.view : 'follow')

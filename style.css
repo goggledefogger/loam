@@ -403,6 +403,61 @@ dd { margin: 0; color: var(--dim); }
   #pause { width: 40px; min-height: 40px; height: 40px; }
 }
 
+
+/* Bike lab expandable wrenching & tuning guide */
+.guide {
+  margin: 12px 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: #101c19;
+  overflow: hidden;
+}
+.guide summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--accent);
+  user-select: none;
+}
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary small { font-weight: 500; color: var(--dim); font-size: 12px; }
+.guide-body {
+  padding: 0 14px 13px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e6e7db;
+  border-top: 1px solid var(--rule);
+}
+.guide-row { margin-top: 8px; }
+.guide-row b {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 2px;
+}
+.guide-tip {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #1e2f26;
+  border: 1px solid #d3f17740;
+  color: #edf6d4;
+  font-size: 12.5px;
+}
+#muteBtn[aria-pressed=true] { color: var(--dim); opacity: 0.72; }
+#bellBtn:active { color: var(--accent); }
+#hud.bottomed .speed strong { color: #ffab82; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }

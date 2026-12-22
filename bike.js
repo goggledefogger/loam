@@ -436,7 +436,7 @@ export function bike(b) {
     rod(sleeves, staticMat(0x20282b, 0.55, 0.15), [0.082, 1.064, s * 0.278], [0.021, 1.078, s * 0.268], 0.048)
   }
 
-  function pose(m, angle, travel, steerAngle = 0, brakeFrac = 0, pedalFrac = 0, leanAngle = 0) {
+  function pose(m, angle, travel, steerAngle = 0, brakeFrac = 0, pedalFrac = 0, leanAngle = 0, airFrac = 0, preload = 0) {
     const frontW = wheels[1]
     const rearW = wheels[0]
     rearW.rotation.set(0, 0, -m / rearW.position.y)
@@ -445,11 +445,11 @@ export function bike(b) {
     steerPivot.rotation.y = -steerAngle
     frame.position.y = -travel
 
-    const rpx = pedalFrac * 0.04 - brakeFrac * 0.08
-    const rpy = -brakeFrac * 0.03
+    const rpx = pedalFrac * 0.04 - brakeFrac * 0.08 - airFrac * 0.06 - preload * 0.04
+    const rpy = -brakeFrac * 0.03 - preload * 0.07 + airFrac * 0.04
     const rpz = leanAngle * 0.04
     riderBody.position.set(rpx, rpy, rpz)
-    riderBody.rotation.set(leanAngle * -0.12, -steerAngle * 0.18, -pedalFrac * 0.05 + brakeFrac * 0.1)
+    riderBody.rotation.set(leanAngle * -0.12, -steerAngle * 0.18, -pedalFrac * 0.05 + brakeFrac * 0.1 - preload * 0.12 + airFrac * 0.08)
 
     const cs = Math.cos(-steerAngle)
     const sn = Math.sin(-steerAngle)

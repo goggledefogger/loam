@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { clamp, lightModes, findById } from './catalog.js'
+import { clamp, lightModes, findById, buildFeatures, featureHeight, featureSlope } from './catalog.js'
 
 const mix = T.MathUtils.lerp
 const V = T.Vector3
@@ -216,8 +216,11 @@ export function trace(data) {
     if (d < 0 || d > length) p.addScaledVector(dir, d - f)
     return { dir, p, right: new V(-dir.z, 0, dir.x).normalize() }
   }
+  const features = buildFeatures(data, at, length)
+  const feat = d => featureHeight(features, d)
+  const featSlope = d => featureSlope(features, d)
   const bump = d => data.rough * (0.057 * Math.sin(d * 1.17) + 0.032 * Math.sin(2.6 * d) + 0.08 * Math.cos(d * 0.61))
-  return { data, rows, length, at, bump, drop: raw[0].y - raw.at(-1).y }
+  return { data, rows, length, at, bump, features, feat, featSlope, drop: raw[0].y - raw.at(-1).y }
 }
 
 export function landscape(trail) {
@@ -351,7 +354,8 @@ export function landscape(trail) {
       const a = strips[j], d = Math.abs(a), v = row.p.clone().addScaledVector(row.right, a * w)
       const outside = turn !== 0 && Math.sign(a) === -Math.sign(turn) ? clamp(d / 1.68, 0, 1) * Math.max(0, 1 - Math.max(0, d - 1.68) / 2) : 0
       const bermLift = bermStrength * outside * 0.34
-      const h = v.y + bump(s) + bermLift - d * 0.025 + (d > 1 ? 0.086 * Math.sin(i * 0.67 + j) * Math.min(1, d - 1) : 0)
+      const featLift = trail.feat(s) * clamp(1 - Math.max(0, d - 1.0) / 1.4, 0, 1)
+      const h = v.y + bump(s) + bermLift + featLift - d * 0.025 + (d > 1 ? 0.086 * Math.sin(i * 0.67 + j) * Math.min(1, d - 1) : 0)
       v.y = mix(h, height(v.x, v.z) - (d === 8 ? 0.42 : 0), T.MathUtils.smoothstep(d, 3, 8))
       p.push(v.x, v.y, v.z)
       uv.push(a / 3 + 0.5, s / 4)
@@ -414,6 +418,40 @@ export function landscape(trail) {
   scatter(scene, new T.CylinderGeometry(0.82, 1, 1, 7), new T.MeshLambertMaterial(), logs, true)
   scatter(scene, new T.PlaneGeometry(), leaves(grass), grassRows, false)
   scatter(scene, new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ flatShading: true, roughness: 0.85 }), stones, true)
+
+  // Timber drop decks & lip markers so kickers and drops read clearly from afar.
+  const dropPlanks = []
+  const lipBeams = []
+  const stakes = []
+  for (const f of trail.features) {
+    if (f.kind === 'drop') {
+      const steps = 4
+      for (let k = 0; k < steps; k++) {
+        const sd = f.s + f.len + (k + 0.5) * (f.deck / steps)
+        const row = at(sd)
+        const yaw = -Math.atan2(row.dir.z, row.dir.x)
+        dropPlanks.push([row.p.x, row.p.y + bump(sd) + f.h - 0.03, row.p.z, 0.32, 0.08, 2.35, yaw, new C(0x8e6b48).multiplyScalar(0.85 + (k % 2) * 0.16), 0])
+      }
+      const edgeRow = at(f.s + f.len + f.deck)
+      const eyaw = -Math.atan2(edgeRow.dir.z, edgeRow.dir.x)
+      lipBeams.push([edgeRow.p.x, edgeRow.p.y + bump(f.s + f.len + f.deck) + f.h - 0.02, edgeRow.p.z, 0.18, 0.12, 2.42, eyaw, new C(0xd99b52), 0])
+      for (const side of [-1.42, 1.42]) {
+        const sp = edgeRow.p.clone().addScaledVector(edgeRow.right, side)
+        stakes.push([sp.x, edgeRow.p.y + f.h + 0.32, sp.z, 0.055, 0.72, 0.055, 0, new C(0xf4a438), 0])
+      }
+    } else if (f.kind === 'kicker') {
+      const lipRow = at(f.s + f.len)
+      const lyaw = -Math.atan2(lipRow.dir.z, lipRow.dir.x)
+      lipBeams.push([lipRow.p.x, lipRow.p.y + bump(f.s + f.len) + f.h - 0.05, lipRow.p.z, 0.16, 0.1, 2.15, lyaw, new C(0xc28f58), 0])
+      for (const side of [-1.35, 1.35]) {
+        const sp = lipRow.p.clone().addScaledVector(lipRow.right, side)
+        stakes.push([sp.x, lipRow.p.y + f.h + 0.25, sp.z, 0.05, 0.56, 0.05, 0, new C(0xd3f177), 0])
+      }
+    }
+  }
+  if (dropPlanks.length) scatter(scene, new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ roughness: 0.88 }), dropPlanks, true)
+  if (lipBeams.length) scatter(scene, new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ roughness: 0.78 }), lipBeams, true)
+  if (stakes.length) scatter(scene, new T.CylinderGeometry(1, 1, 1, 8), new T.MeshStandardMaterial({ roughness: 0.5 }), stakes, true)
 
   // Soft radial rear-wheel dust roost pool.
   const dustMax = 64

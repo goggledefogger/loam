@@ -10,6 +10,7 @@ const files = new Set([
   'bike.js',
   'land.js',
   'ride.js',
+  'audio.js',
   'three.module.min.js',
   'rides.json',
   'style.css',
