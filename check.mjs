@@ -173,4 +173,10 @@ for (const file of ['index.html', 'main.js', 'catalog.js', 'input.js', 'bike.js'
   assert.ok(serverSrc.includes(`'${file}'`), `server.cjs allowlists ${file}`)
 }
 console.log('PASS server.cjs allowlist')
+
+// 6. The live site publishes exactly the files server.cjs serves
+const served = [...serverSrc.match(/new Set\(\[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort()
+const ignore = JSON.parse(fs.readFileSync(path.join(dir, 'firebase.json'), 'utf8')).hosting.ignore
+assert.deepEqual(ignore[1].slice(2, -1).split('|').sort(), served, 'firebase.json publishes the server.cjs allowlist')
+console.log('PASS firebase.json matches server.cjs')
 console.log('ALL CHECKS PASSED')

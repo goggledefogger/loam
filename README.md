@@ -2,6 +2,8 @@
 
 A zero-build, offline-friendly 3D mountain bike simulator and bike lab built with Three.js, featuring real US trail geometry and elevation data.
 
+Play it at **https://loam.roytown.net**
+
 ## Quick start
 
 Requires Node.js (no install or build step needed).
@@ -70,6 +72,16 @@ Run the zero-dependency sanity check (requires Node.js 22+):
 ```bash
 node check.mjs
 ```
+
+## Deploying
+
+The live site is Firebase Hosting, project `loam-town` (also at https://loam-town.web.app). There is no build. The checks run first, and only the files listed in `firebase.json` go up:
+
+```bash
+firebase deploy --only hosting --account <personal-account>
+```
+
+A new file the game loads goes in both `server.cjs` and `firebase.json`.
 
 ## Credits & license
 

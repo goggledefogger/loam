@@ -13,7 +13,7 @@ Loam is a zero-build, offline Three.js mountain bike simulator and bike lab usin
 ## Hard invariants
 
 1. **No build step, no external network calls at runtime.** Keep everything self-contained vanilla ES modules.
-2. **`server.cjs` allowlists served files explicitly.** Any new static file must be added to `files` in `server.cjs`.
+2. **`server.cjs` allowlists served files explicitly.** Any new static file must be added to `files` in `server.cjs` and to the list in `firebase.json`, which the live site publishes from.
 3. **Coordinate & rotation signs (see [DESIGN.md](DESIGN.md)):**
    - Local axes: `+X` forward, `+Y` up, `+Z` right
    - Body Euler `'YZX'`: `rotation.x = +run.lean` (positive leans right), `rotation.y = -atan2(dir.z, dir.x) - run.yaw` (positive yaw steers right)
