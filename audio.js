@@ -92,6 +92,8 @@ export function createAudio(initialMuted = false) {
       ctx = new Ctor()
       master = ctx.createGain()
       master.gain.value = muted ? 0 : 0.72
+      // No DynamicsCompressorNode here: it applies automatic makeup gain,
+      // which measured ~3 dB louder at the output and ate the headroom it was meant to protect
       master.connect(ctx.destination)
 
       noiseWhite = makeNoiseBuffer(ctx, 2, 'white')
@@ -273,8 +275,10 @@ export function createAudio(initialMuted = false) {
       const wheelRps = Math.max(0.25, (speed / (2 * Math.PI * 0.363)) * slowFactor)
       hubSrc.playbackRate.setTargetAtTime(wheelRps, t, 0.05)
       const boost = air ? 1.35 : 1
-      const hubTarget = prof.gain * coasting * boost * Math.min(1, speed / 1.8)
-      hubGain.gain.setTargetAtTime(Math.min(0.24, hubTarget), t, 0.05)
+      // faster playback pitches the clicks out of the fixed shell bandpass, so the buzz
+      // measured ~10 dB quieter at 16 m/s than at 4 while dirt and wind rose. Lift it with speed
+      const hubTarget = prof.gain * coasting * boost * Math.min(1, speed / 1.8) * (1 + speedNorm * 8)
+      hubGain.gain.setTargetAtTime(Math.min(2.2, hubTarget), t, 0.05)
     }
   }
 
