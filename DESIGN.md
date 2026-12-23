@@ -18,12 +18,13 @@ Loam aims for the sweet spot between realistic mountain biking feel and approach
 |---|---|
 | `index.html` | App shell, HUD, Bike lab layout, Ride guide / Trail atlas dialogs |
 | `style.css` | Container-query responsive styling, theme tokens, touch controls |
-| `catalog.js` | Pure data (no Three.js): named-ID parts, accessories, presets, lighting moods, shared physics constants, stats math, save migration |
+| `catalog.js` | Pure data (no Three.js): named-ID parts, wrenching guides & tips, trail feature curves, accessories, presets, lighting moods, shared physics constants, stats math, save migration |
 | `input.js` | Keyboard, touch, and gamepad input polling |
 | `main.js` | Renderer, cameras, Bike lab UI, dialogs, Focus mode, `localStorage` persistence |
 | `bike.js` | Procedural 3D bike & rider rig, owned dynamic materials, shared headlight beam texture |
-| `ride.js` | Fixed-step (`dt = 1/100`) physics, suspension spring/damper, berm support, steering & lean |
-| `land.js` | Trail spline tracing, terrain/berm mesh generation, foliage/log/rock instancing, lighting moods, dust pool |
+| `ride.js` | Fixed-step (`dt = 1/100`) physics, ballistic airtime, whip/preload/hop, suspension spring/damper, berm support, steering & lean |
+| `audio.js` | Procedural Web Audio API trail synthesizer (freehub POE buzz, dirt, skid, brake, wind, landings, brass bell) |
+| `land.js` | Trail spline tracing, terrain/berm/kicker/drop mesh generation, foliage/log/rock instancing, lighting moods, dust pool |
 | `pack.py` | Offline generator for `rides.json` from USFS ArcGIS + AWS Terrain Tiles |
 | `server.cjs` | Minimal loopback static server (`127.0.0.1:27583`) with a strict file allowlist |
 

@@ -398,7 +398,7 @@ export function featureHeight(features, s) {
     if (s < f.s || s > f.end) continue
     const u = s - f.s
     if (f.kind === 'kicker') {
-      if (u <= f.len) return f.h * Math.pow(Math.sin((u / f.len) * Math.PI * 0.5), 1.38)
+      if (u <= f.len) return f.h * Math.pow(u / f.len, 1.45)
       const t = (u - f.len) / f.back
       return f.h * Math.pow(Math.cos(t * Math.PI * 0.5), 2)
     }

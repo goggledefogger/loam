@@ -31,6 +31,8 @@ Vegetation, trail surface detail, dust, equipment visuals, and bike ratings are 
 | Pedal / brake | `W` / `S` or `↑` / `↓` | `RT` / `LT` |
 | Steer | `A` / `D` or `←` / `→` | Left stick |
 | Change camera | `C` or `1`–`4` | Bumpers |
+| Preload / bunny-hop | `Shift` or `J` (hold & release) | `L3` |
+| Brass bell / mute | `H` / `M` (or header buttons) | — |
 | Cycle lighting | `L` | — |
 | Look around | Drag | Right stick |
 | Bike lab | `B` | Top button |
@@ -46,6 +48,9 @@ Compare how components change ride feel on the exact same corner using Focus mod
 - **12 part categories** (58 options): Frame, Fork, Shock, Wheels, Tires, Brakes, Gearing, Stem, Hubs, Bars, Saddle, Pedals
 - **4 quick build presets**: Trail stock, Enduro shred, XC rocket, Bikepacker
 - **14 visible accessories**: Water bottle, Bar roll, Trail light, Lucky duck, Mudguard, Front fender, Brass bell, Saddle bag, Frame bag, Tool strap, GPS unit, Rear rack, Handlebar basket, Race flag
+- **Wrenching & tuning guides**: Expandable per-category how-to panel (difficulty, time, tools, swap steps, setup/torque notes, symptoms fixed) plus part-specific tips
+- **Trail audio**: Zero-asset Web Audio API synth — hub-matched freehub buzz (36 / 48 / 120 POE / Silent clutch), dirt rolling rumble, skid scrape, brake bite, wind rush, hop/landing/bottom-out foley, and brass bell chime
+- **Jumps, drops & airtime**: Deterministic procedural kickers, rollers, and cedar-lipped drops on every trail with ballistic airtime, subtle tail whip, landing dust bursts, camera shake, and bottom-out feedback
 - **Visual customization**: PBR frame finishes (Gloss, Satin, Matte, Metallic), 7 graphics patterns, fork finish, tire sidewalls, rim accents, rider jersey & helmet colors, and 5 live trail lighting moods (Morning, Midday, Golden, Overcast, Dusk)
 
 ## Regenerating trail data
