@@ -38,7 +38,7 @@ Loam aims for the sweet spot between realistic mountain biking feel and approach
 - **Bunny-hop:** holding the hop key sinks the bike into its travel, and releasing adds a pop on top of the spring's own rebound.
 - **Cameras:** the chase and side views follow a lagged `run.lift`, so the camera rises late and the bike climbs in frame. The rider camera follows the bike's real height.
 
-Tuning knobs, all in `ride.js` unless noted: static sag (a share of travel), damping ratio, hop push, the thump threshold for landing events and bottom-out, and in `catalog.js` the kicker height and lip curve. `check.mjs` has a kicker test that pins launch speed against the lip slope, air time, peak height and a visible rebound.
+Tuning knobs, all in `ride.js` unless noted: static sag (a share of travel), damping ratio, hop push, the air time that counts as a landing, the closing speed that counts as a bottom-out, and in `catalog.js` the kicker height and lip curve. `check.mjs` has a kicker test that pins launch speed against the lip slope, air time, peak height and a visible rebound.
 
 ## Coordinate system & rotation invariants
 
