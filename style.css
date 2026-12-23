@@ -115,7 +115,9 @@ h1 { font-size: clamp(46px, 7.6cqw, 102px); line-height: 0.99; letter-spacing: -
 .actions button.go { min-width: 170px; }
 .actions button:not(.go) { border-color: #ffffff44; background: #14211ec4; }
 
-[data-mode=start] #cams, [data-mode=ride] #cams {
+/* :where() adds no specificity, so the plain #cams and #hints rules in the
+   container queries below can still override these */
+:where([data-mode=start], [data-mode=ride]) #cams {
   display: flex;
   position: absolute;
   right: var(--gap);
@@ -126,10 +128,11 @@ h1 { font-size: clamp(46px, 7.6cqw, 102px); line-height: 0.99; letter-spacing: -
   border-radius: 99px;
   gap: 2px;
 }
-#cams button { background: transparent; min-height: 40px; padding: 0 14px; font-size: 13px; }
+#cams button { min-height: 40px; padding: 0 14px; font-size: 13px; }
+#cams button:not(.chosen) { background: transparent; }
 #cams button:not(.chosen):hover { background: #ffffff20; }
 
-[data-mode=start] #hints, [data-mode=ride] #hints {
+:where([data-mode=start], [data-mode=ride]) #hints {
   display: block;
   position: absolute;
   right: var(--gap);
@@ -322,7 +325,9 @@ dd { margin: 0; color: var(--dim); }
   .brand { font-size: 0; }
   .brand svg { width: 38px; }
   nav { position: static; transform: none; gap: 0; }
-  nav button { padding: 0 12px; gap: 6px; font-size: 13px; }
+  header, .tools { gap: 4px; }
+  nav button { padding: 0 12px; font-size: 13px; white-space: nowrap; }
+  nav button i { display: none; }
   #full { display: none; }
   #cams { top: calc(55px + 4.5vh); right: 50%; transform: translateX(50%); }
   #cams button { padding: 0 10px; min-height: 36px; font-size: 12px; }
@@ -363,6 +368,7 @@ dd { margin: 0; color: var(--dim); }
 
 @container (max-height: 550px) {
   header { top: 10px; }
+  .tools { gap: 4px; }
   #cams { top: auto; bottom: 4%; right: 3%; transform: none; }
   #cams button { min-height: 36px; }
   #cams i, #hints, .specs, #rotate { display: none; }
@@ -401,6 +407,21 @@ dd { margin: 0; color: var(--dim); }
   #hud { left: 14px; }
   #metrics { font-size: 12px; }
   #pause { width: 40px; min-height: 40px; height: 40px; }
+}
+
+/* The touch buttons own the bottom edge, so the speed readout and camera picker move up */
+@media (pointer: coarse) {
+  [data-mode=ride] #hud { bottom: max(16%, calc(3% + 62px)); }
+  @container (max-width: 600px) {
+    #touch, #touch > div { gap: 6px; }
+    #touch button { padding: 0 14px; }
+  }
+  @container (min-width: 601px) {
+    [data-mode=ride] #cams { top: clamp(66px, 13%, 105px); bottom: auto; }
+    #cams button { padding: 0 11px; }
+    #cams i { display: none; }
+    [data-mode=ride] #practice { right: calc(var(--gap) + 265px); flex-wrap: wrap; }
+  }
 }
 
 
