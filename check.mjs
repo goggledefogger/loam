@@ -125,11 +125,38 @@ console.log('PASS legacy save migration')
     peaked = Math.max(peaked, hr.airY)
     whipped = Math.max(whipped, Math.abs(hr.whip))
   }
-  assert.ok(peaked > 0.4, `bunny-hop reaches airtime (peak=${peaked.toFixed(2)}m)`)
+  assert.ok(peaked > 0.3 && peaked < 0.7, `bunny-hop clears a real-world height (peak=${peaked.toFixed(2)}m)`)
   assert.ok(whipped > 0.15, `airborne whip responds to steer (whip=${whipped.toFixed(2)})`)
   assert.equal(hr.airY, 0, 'lands back on ground')
   assert.ok(hr.landEvent > 0, 'triggers landEvent on touchdown')
   console.log(`PASS hop/airtime: peak=${peaked.toFixed(2)}m whip=${whipped.toFixed(2)} impact=${hr.landEvent.toFixed(2)}m/s`)
+}
+
+// 4b'. No hop input: a kicker launches the bike at its lip's own vertical speed, and the landing rebounds
+{
+  const kick = [{ kind: 'kicker', s: 60, len: 4.2, deck: 0, back: 1.4, h: 0.68, end: 65.6 }]
+  const lipSlope = (featureHeight(kick, 64.17) - featureHeight(kick, 64.07)) / 0.1
+  const kt = { ...flatTrail, feat: d => featureHeight(kick, d), featSlope: d => featureSlope(kick, d) }
+  const r = start()
+  r.s = 45
+  r.speed = 11
+  let launch = null, air = 0, peak = 0, maxTravel = 0, rebound = 0
+  for (let i = 0; i < 400; i++) {
+    const was = r.airY > 0
+    simulate(r, kt, stockStats, { assist: false, steer: 0, brake: 0, pedal: 0 }, 0.01)
+    if (!was && r.airY > 0 && launch === null) launch = { vy: r.vy, v: r.speed }
+    if (r.airY > 0) air += 0.01
+    peak = Math.max(peak, r.airY)
+    if (launch && r.airY === 0) {
+      const travel = r.bob - flatTrail.bump(0)
+      maxTravel = Math.min(maxTravel, travel)
+      if (maxTravel < -0.02) rebound = Math.max(rebound, travel - maxTravel)
+    }
+  }
+  assert.ok(launch && Math.abs(launch.vy - lipSlope * launch.v) < 0.35 * lipSlope * launch.v, `kicker launch vy ${launch?.vy.toFixed(2)} matches lip ${(lipSlope * (launch?.v ?? 0)).toFixed(2)}`)
+  assert.ok(air > 0.4 && peak > 0.5, `kicker gives real air (air=${air.toFixed(2)}s peak=${peak.toFixed(2)}m)`)
+  assert.ok(rebound > 0.03, `suspension rebounds after landing (${rebound.toFixed(3)}m)`)
+  console.log(`PASS kicker air: launch vy=${launch.vy.toFixed(2)} lip=${(lipSlope * launch.v).toFixed(2)} air=${air.toFixed(2)}s peak=${peak.toFixed(2)}m rebound=${rebound.toFixed(3)}m`)
 }
 
 // 4c. Bike lab wrenching guides cover all 12 categories

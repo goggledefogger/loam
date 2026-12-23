@@ -304,7 +304,7 @@ function draw() {
     if (view === 'eyes') {
       camera.fov = aspect < 1 ? 94 : 79
       eye.addScaledVector(dir, -0.16)
-      eye.y += 1.385 + run.bob * 0.66
+      eye.y += groundElev + run.airY + 1.385 - (ground - run.bob) * 0.66
       aim.copy(trail.at(s + 5.3).p).addScaledVector(right, offset + run.yaw * 0.86)
       aim.y += 0.08
       // Lean the rider camera INTO the turn (positive lean = right turn = head tilts right).
@@ -314,8 +314,8 @@ function draw() {
       camera.fov = 32
       camera.near = d - 1.92
       eye.addScaledVector(right, d)
-      eye.y += 1.12
-      aim.y += 0.77
+      eye.y += 1.12 + run.lift * 0.6
+      aim.y += 0.77 + run.lift * 0.6
     } else if (view === 'air') {
       camera.fov = 51
       eye.addScaledVector(back, -11).addScaledVector(right, 6)
@@ -330,9 +330,10 @@ function draw() {
     } else {
       camera.fov = 59 + Math.min(run.speed * 0.35, 6)
       eye.addScaledVector(back, -3.75 * wide)
-      eye.y += 1.96 + 0.18 * wide
+      // run.lift trails the bike's height, so the camera rises late and the bike climbs in frame
+      eye.y += 1.96 + 0.18 * wide + run.lift * 0.6
       aim.lerp(trail.at(s + 2.9).p, 0.64)
-      aim.y += 0.88
+      aim.y += 0.88 + run.lift * 0.6
       camera.up.addScaledVector(right, 0.085 * run.lean)
     }
     if (view !== 'eyes') {

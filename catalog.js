@@ -370,7 +370,7 @@ export function buildFeatures(data, at, length) {
       if (kind === 'kicker') {
         const len = 3.8 + rand() * 0.9
         const back = 1.4
-        const h = 0.46 + rand() * 0.22
+        const h = 0.55 + rand() * 0.25
         list.push({ kind, s, len, deck: 0, back, h, end: s + len + back })
       } else if (kind === 'drop') {
         const len = 3.4
@@ -398,7 +398,7 @@ export function featureHeight(features, s) {
     if (s < f.s || s > f.end) continue
     const u = s - f.s
     if (f.kind === 'kicker') {
-      if (u <= f.len) return f.h * Math.pow(u / f.len, 1.45)
+      if (u <= f.len) return f.h * Math.pow(u / f.len, 2.1)
       const t = (u - f.len) / f.back
       return f.h * Math.pow(Math.cos(t * Math.PI * 0.5), 2)
     }
