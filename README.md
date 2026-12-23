@@ -50,7 +50,7 @@ Compare how components change ride feel on the exact same corner using Focus mod
 - **14 visible accessories**: Water bottle, Bar roll, Trail light, Lucky duck, Mudguard, Front fender, Brass bell, Saddle bag, Frame bag, Tool strap, GPS unit, Rear rack, Handlebar basket, Race flag
 - **Wrenching & tuning guides**: Expandable per-category how-to panel (difficulty, time, tools, swap steps, setup/torque notes, symptoms fixed) plus part-specific tips
 - **Trail audio**: Zero-asset Web Audio API synth — hub-matched freehub buzz (36 / 48 / 120 POE / Silent clutch), dirt rolling rumble, skid scrape, brake bite, wind rush, hop/landing/bottom-out foley, and brass bell chime
-- **Jumps, drops & airtime**: Deterministic procedural kickers, rollers, and cedar-lipped drops on every trail with ballistic airtime, subtle tail whip, landing dust bursts, camera shake, and bottom-out feedback
+- **Jumps, drops & airtime**: Deterministic procedural kickers, rollers, and cedar-lipped drops on every trail. The bike leaves the ground wherever the terrain falls away faster than gravity, launches at the real ground speed, and rebounds on its suspension after landing, with subtle tail whip, landing dust bursts, camera shake, and bottom-out feedback
 - **Visual customization**: PBR frame finishes (Gloss, Satin, Matte, Metallic), 7 graphics patterns, fork finish, tire sidewalls, rim accents, rider jersey & helmet colors, and 5 live trail lighting moods (Morning, Midday, Golden, Overcast, Dusk)
 
 ## Regenerating trail data

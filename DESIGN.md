@@ -22,11 +22,23 @@ Loam aims for the sweet spot between realistic mountain biking feel and approach
 | `input.js` | Keyboard, touch, and gamepad input polling |
 | `main.js` | Renderer, cameras, Bike lab UI, dialogs, Focus mode, `localStorage` persistence |
 | `bike.js` | Procedural 3D bike & rider rig, owned dynamic materials, shared headlight beam texture |
-| `ride.js` | Fixed-step (`dt = 1/100`) physics, ballistic airtime, whip/preload/hop, suspension spring/damper, berm support, steering & lean |
+| `ride.js` | Fixed-step (`dt = 1/100`) physics, one spring-and-damper vertical model for ground and air, whip/preload/hop, berm support, steering & lean |
 | `audio.js` | Procedural Web Audio API trail synthesizer (freehub POE buzz, dirt, skid, brake, wind, landings, brass bell) |
 | `land.js` | Trail spline tracing, terrain/berm/kicker/drop mesh generation, foliage/log/rock instancing, lighting moods, dust pool |
 | `pack.py` | Offline generator for `rides.json` from USFS ArcGIS + AWS Terrain Tiles |
 | `server.cjs` | Minimal loopback static server (`127.0.0.1:27583`) with a strict file allowlist |
+
+## Vertical model
+
+`ride.js` keeps one chassis height `y` and vertical speed `vy` on a spring and damper, on every surface. Ground height is the smoothed trail plus kicker and drop features, and the wheels add the small bump noise on top. While the spring is compressed it pushes the bike up. Once the ground falls away faster than gravity and the spring can follow, the bike is simply in the air. There is no separate airborne flag to trigger.
+
+- **Launch:** the bike leaves at whatever vertical speed the ground and spring give it, which is the real ground speed over the lip. Nothing is clamped. The old rule needed an impossible slope change between two steps before it would launch, so the bike felt glued to the trail.
+- **Landing:** only the velocity into the landing slope is absorbed. The part along the slope carries on, and the rider's legs soak a share of the hit before the suspension sees it. A hard enough impact bottoms out the travel, which costs a little speed and fires the bottom-out feedback.
+- **Rebound:** after touchdown the spring pushes back, so the bike visibly rebounds instead of stopping dead.
+- **Bunny-hop:** holding the hop key sinks the bike into its travel, and releasing adds a pop on top of the spring's own rebound.
+- **Cameras:** the chase and side views follow a lagged `run.lift`, so the camera rises late and the bike climbs in frame. The rider camera follows the bike's real height.
+
+Tuning knobs, all in `ride.js` unless noted: static sag (a share of travel), damping ratio, hop push, the thump threshold for landing events and bottom-out, and in `catalog.js` the kicker height and lip curve. `check.mjs` has a kicker test that pins launch speed against the lip slope, air time, peak height and a visible rebound.
 
 ## Coordinate system & rotation invariants
 
